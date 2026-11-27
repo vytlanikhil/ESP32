@@ -38,6 +38,14 @@ desktop.ini
 # Temporary files
 *.tmp
 *.bak
+mysql-data/
+*.exe
+arduino-cli.exe
+test_cam.jpg
+certificate-verification-frontend/dist/
+certificate-verification-frontend/.vite/
+certificate-verification-backend/certificate-verification-backend/target/
 
 # ZIP archives
 *.zip
+

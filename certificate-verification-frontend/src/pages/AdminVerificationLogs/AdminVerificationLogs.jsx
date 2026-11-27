@@ -2,7 +2,7 @@
 import "./AdminVerificationLogs.css";
 import { useEffect, useMemo, useState } from "react";
 
-const API_URL = "http://localhost:8081";
+const API_URL = "";
 
 function AdminVerificationLogs() {
   const [logs, setLogs] = useState([]);

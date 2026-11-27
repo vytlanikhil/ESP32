@@ -1,24 +1,40 @@
-
 import "./EmployerVerify.css";
 import { useState, useEffect, useRef, useCallback } from "react";
-import { Html5QrcodeScanner } from "html5-qrcode";
+import { Html5Qrcode } from "html5-qrcode";
+import jsQR from "jsqr";
 import {
-  FaSearch,
   FaArrowLeft,
   FaShieldAlt,
-  FaFilePdf,
   FaQrcode,
+  FaCamera,
+  FaWifi,
+  FaLightbulb,
+  FaSyncAlt,
+  FaCheckCircle,
+  FaTimesCircle,
+  FaExclamationTriangle,
+  FaSpinner,
 } from "react-icons/fa";
 
 function EmployerVerify() {
-  const [certificateId, setCertificateId] = useState("");
-  const [certificateFile, setCertificateFile] = useState(null);
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [scanning, setScanning] = useState(false);
 
+  // Scanner Source Mode: "esp32" or "webcam"
+  const [scannerType, setScannerType] = useState("esp32");
+  const [espIp, setEspIp] = useState("esp32cam.local");
+  const [espAutoScan, setEspAutoScan] = useState(true);
+  const [espStatus, setEspStatus] = useState("Searching for ESP32-CAM...");
+  const [streamConnected, setStreamConnected] = useState(false);
+  const [flashOn, setFlashOn] = useState(false);
+  const [streamKey, setStreamKey] = useState(Date.now());
+
   const scannerRef = useRef(null);
+  const streamImgRef = useRef(null);
   const processingRef = useRef(false);
+  const lastVerifiedCidRef = useRef("");
+  const lastScanTimeRef = useRef(0);
 
   // Display verification results
   const displayResult = useCallback((data) => {
@@ -26,8 +42,7 @@ function EmployerVerify() {
       setResult({
         type: "not-found",
         title: "CERTIFICATE NOT FOUND",
-        message:
-          data.message || "No registered certificate was found.",
+        message: data.message || "No registered certificate was found for this QR code.",
       });
       return;
     }
@@ -36,8 +51,7 @@ function EmployerVerify() {
       setResult({
         type: "verified",
         title: "VERIFIED",
-        message:
-          "The certificate matches the trusted certificate record.",
+        message: "The certificate matches the trusted blockchain record.",
         certificate: data,
       });
       return;
@@ -47,8 +61,7 @@ function EmployerVerify() {
       setResult({
         type: "tampered",
         title: "NOT VERIFIED / TAMPERED",
-        message:
-          "The certificate does not match the trusted certificate hash.",
+        message: "The certificate does not match the trusted certificate hash.",
         certificate: data,
       });
       return;
@@ -61,212 +74,299 @@ function EmployerVerify() {
     });
   }, []);
 
-  // QR code verification
-  const handleQRVerification = useCallback(async (decodedText) => {
-    setLoading(true);
-    setResult(null);
+  // QR code verification handler
+  const handleQRVerification = useCallback(
+    async (decodedText) => {
+      setLoading(true);
 
-    try {
-      const scannedURL = new URL(decodedText);
+      try {
+        let cid = "";
+        const rawText = decodedText.trim();
 
-      const expectedHost = "beige-rare-gibbon-882.mypinata.cloud";
+        // 1. If standard Pinata/IPFS URL: https://.../ipfs/<cid>
+        if (rawText.includes("/ipfs/")) {
+          cid = rawText.split("/ipfs/")[1].split("/")[0].split("?")[0].trim();
+        }
+        // 2. If starts with standard IPFS hash (Qm... or bafy...)
+        else if (/^(Qm[1-9A-HJ-NP-Za-km-z]{44}|bafy[a-z0-9]{45,})/.test(rawText)) {
+          cid = rawText;
+        }
+        // 3. If query param like ?cid= or ?ipfsCid=
+        else if (rawText.includes("cid=")) {
+          try {
+            const urlObj = new URL(rawText);
+            cid = urlObj.searchParams.get("cid") || urlObj.searchParams.get("ipfsCid") || rawText;
+          } catch {
+            cid = rawText;
+          }
+        }
+        // 4. Fallback to raw text
+        else {
+          cid = rawText;
+        }
 
-      if (
-        scannedURL.hostname !== expectedHost ||
-        !scannedURL.pathname.startsWith("/ipfs/")
-      ) {
-        throw new Error("Invalid certificate QR code.");
-      }
+        const token = localStorage.getItem("token");
+        const headers = {
+          "Content-Type": "application/x-www-form-urlencoded",
+        };
+        if (token) {
+          headers["Authorization"] = `Bearer ${token}`;
+        }
 
-      const cid = scannedURL.pathname
-        .split("/ipfs/")[1]
-        .split("/")[0];
-
-      if (!/^[a-zA-Z0-9]{20,120}$/.test(cid)) {
-        throw new Error("Invalid IPFS CID in the QR code.");
-      }
-
-      const token = localStorage.getItem("token");
-
-      if (!token) {
-        throw new Error("Please log in before verifying certificates.");
-      }
-
-      const response = await fetch(
-        "http://localhost:8081/api/verification/verify-by-qr",
-        {
+        const response = await fetch("/api/verification/verify-by-qr", {
           method: "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/x-www-form-urlencoded",
-          },
+          headers,
           body: new URLSearchParams({
             ipfsCid: cid,
           }),
-        }
-      );
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          data.message || "QR verification failed."
-        );
-      }
-
-      displayResult(data);
-
-    } catch (error) {
-      console.error("QR verification error:", error);
-
-      setResult({
-        type: "error",
-        title: "QR Verification Error",
-        message:
-          error.message || "Unable to verify the scanned QR code.",
-      });
-
-    } finally {
-      setLoading(false);
-      processingRef.current = false;
-    }
-  }, [displayResult]);
-
-  // Start and stop QR scanner
-  useEffect(() => {
-    if (!scanning) return;
-
-    const scanner = new Html5QrcodeScanner(
-      "qr-reader",
-      {
-        fps: 15,
-        qrbox: { width: 320, height: 320 },
-        aspectRatio: 1.0,
-        rememberLastUsedCamera: true,
-        supportedScanTypes: [0],
-      },
-      false
-    );
-
-    scannerRef.current = scanner;
-
-    scanner.render(
-      (decodedText) => {
-        if (processingRef.current) return;
-
-        processingRef.current = true;
-        setScanning(false);
-
-        handleQRVerification(decodedText);
-      },
-      () => {
-        // Ignore repeated scanning errors.
-      }
-    );
-
-    return () => {
-      if (scannerRef.current) {
-        scannerRef.current.clear().catch((error) => {
-          console.error("Scanner cleanup error:", error);
         });
 
-        scannerRef.current = null;
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.message || "QR verification failed.");
+        }
+
+        displayResult(data);
+      } catch (error) {
+        console.error("QR verification error:", error);
+        setResult({
+          type: "error",
+          title: "QR Verification Error",
+          message: error.message || "Unable to verify the scanned QR code.",
+        });
+      } finally {
+        setLoading(false);
+        processingRef.current = false;
       }
-    };
-  }, [scanning, handleQRVerification]);
+    },
+    [displayResult]
+  );
 
-  // Manual certificate verification
-  const handleVerify = async (e) => {
-    e.preventDefault();
-
-    if (!certificateId.trim()) {
-      setResult({
-        type: "error",
-        title: "Certificate ID Required",
-        message: "Please enter a certificate ID.",
-      });
-      return;
-    }
-
-    if (!certificateFile) {
-      setResult({
-        type: "error",
-        title: "Certificate PDF Required",
-        message: "Please upload the certificate PDF.",
-      });
-      return;
-    }
-
-    if (certificateFile.type !== "application/pdf") {
-      setResult({
-        type: "error",
-        title: "Invalid File",
-        message: "Only PDF certificate files are allowed.",
-      });
-      return;
-    }
-
-    setLoading(true);
-    setResult(null);
+  // Scan frame from ESP32-CAM via multi-pass jsQR engine
+  const scanEspFrame = useCallback(async () => {
+    if (processingRef.current || loading) return;
 
     try {
-      const formData = new FormData();
+      const canvas = document.createElement("canvas");
+      let drewFromStream = false;
 
-      formData.append("certificateNumber", certificateId.trim());
-      formData.append("certificateFile", certificateFile);
-
-      const token = localStorage.getItem("token");
-
-      if (!token) {
-        throw new Error("Please log in before verifying certificates.");
-      }
-
-      const response = await fetch(
-        "http://localhost:8081/api/verification/verify",
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-          body: formData,
+      // Fast Path 1: Capture frame directly from on-screen live <img> stream
+      if (streamImgRef.current && streamImgRef.current.naturalWidth > 0) {
+        try {
+          const liveImg = streamImgRef.current;
+          canvas.width = liveImg.naturalWidth;
+          canvas.height = liveImg.naturalHeight;
+          const ctx = canvas.getContext("2d", { willReadFrequently: true });
+          ctx.drawImage(liveImg, 0, 0);
+          ctx.getImageData(0, 0, 1, 1); // Test canvas readability
+          drewFromStream = true;
+          setStreamConnected(true);
+        } catch {
+          drewFromStream = false;
         }
-      );
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          data.message || "Unable to verify certificate."
-        );
       }
 
-      displayResult(data);
+      // Fallback Path 2: If stream element couldn't be copied directly, fetch snapshot
+      if (!drewFromStream) {
+        let blob = null;
+        try {
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 1200);
+          const directRes = await fetch(`http://${espIp}/capture?t=${Date.now()}`, {
+            cache: "no-store",
+            signal: controller.signal,
+          });
+          clearTimeout(timeoutId);
+          if (directRes.ok) {
+            blob = await directRes.blob();
+            setStreamConnected(true);
+          }
+        } catch {}
 
-    } catch (error) {
-      console.error("Manual verification error:", error);
+        if (!blob) {
+          try {
+            const proxyRes = await fetch(
+              `/api/verification/camera-capture?ip=${encodeURIComponent(espIp)}&t=${Date.now()}`
+            );
+            if (proxyRes.ok) {
+              blob = await proxyRes.blob();
+              setStreamConnected(true);
+            }
+          } catch {}
+        }
 
-      setResult({
-        type: "error",
-        title: "Verification Error",
-        message:
-          error.message || "Unable to connect to the server.",
+        if (blob) {
+          const img = new Image();
+          const imgUrl = URL.createObjectURL(blob);
+          img.src = imgUrl;
+
+          await new Promise((resolve, reject) => {
+            img.onload = resolve;
+            img.onerror = reject;
+          });
+
+          canvas.width = img.width;
+          canvas.height = img.height;
+          const ctx = canvas.getContext("2d", { willReadFrequently: true });
+          ctx.drawImage(img, 0, 0);
+          URL.revokeObjectURL(imgUrl);
+        }
+      }
+
+      if (canvas.width === 0 || canvas.height === 0) return;
+
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+
+      // Multi-Pass QR Decoder:
+      // Pass 1: Full frame
+      const fullImgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      let code = jsQR(fullImgData.data, canvas.width, canvas.height, {
+        inversionAttempts: "attemptBoth",
       });
 
-    } finally {
-      setLoading(false);
+      // Pass 2: Center Region-of-Interest (Digital Zoom on Target Box)
+      if (!code) {
+        const cropW = Math.floor(canvas.width * 0.65);
+        const cropH = Math.floor(canvas.height * 0.75);
+        const cropX = Math.floor((canvas.width - cropW) / 2);
+        const cropY = Math.floor((canvas.height - cropH) / 2);
+        const croppedData = ctx.getImageData(cropX, cropY, cropW, cropH);
+        code = jsQR(croppedData.data, cropW, cropH, {
+          inversionAttempts: "attemptBoth",
+        });
+      }
+
+      // Pass 3: Adaptive High-Contrast Binarization
+      if (!code) {
+        const enhancedData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const d = enhancedData.data;
+        let sum = 0;
+        for (let i = 0; i < d.length; i += 4) {
+          sum += (d[i] + d[i + 1] + d[i + 2]) / 3;
+        }
+        const avg = sum / (d.length / 4);
+        for (let i = 0; i < d.length; i += 4) {
+          const v = (d[i] + d[i + 1] + d[i + 2]) / 3 > avg ? 255 : 0;
+          d[i] = v;
+          d[i + 1] = v;
+          d[i + 2] = v;
+        }
+        code = jsQR(enhancedData.data, canvas.width, canvas.height, {
+          inversionAttempts: "attemptBoth",
+        });
+      }
+
+      // Continuous Scanning Evaluation:
+      if (code && code.data) {
+        const now = Date.now();
+        // If it's the exact same QR code scanned within the last 3.5 seconds, don't spam requests
+        if (code.data === lastVerifiedCidRef.current && now - lastScanTimeRef.current < 3500) {
+          setEspStatus(`⚡ Active: ${code.data.substring(0, 24)}...`);
+          return;
+        }
+
+        // New or refreshed QR detected! Verify immediately!
+        lastVerifiedCidRef.current = code.data;
+        lastScanTimeRef.current = now;
+        processingRef.current = true;
+        setEspStatus(`QR Detected! Verifying: ${code.data.substring(0, 24)}...`);
+        handleQRVerification(code.data);
+      } else {
+        setEspStatus("Watching for certificate QR code in target box...");
+      }
+    } catch (err) {
+      setEspStatus(`Camera idle: ${err.message}`);
+    }
+  }, [espIp, loading, handleQRVerification]);
+
+  // Continuous Auto-Scan Interval (Always stays active for hands-free scanning)
+  useEffect(() => {
+    let timer = null;
+    if (scannerType === "esp32" && espAutoScan && !loading) {
+      timer = setInterval(() => {
+        scanEspFrame();
+      }, 950);
+    }
+    return () => {
+      if (timer) clearInterval(timer);
+    };
+  }, [scannerType, espAutoScan, loading, scanEspFrame]);
+
+  // Flashlight toggle
+  const toggleFlash = async () => {
+    try {
+      const nextState = !flashOn;
+      await fetch(`http://${espIp}/flash?state=${nextState ? 1 : 0}`);
+      setFlashOn(nextState);
+    } catch (e) {
+      console.error("Flash error:", e);
     }
   };
 
+  // Continuous Hands-Free Laptop Webcam QR scanner
+  useEffect(() => {
+    if (scannerType !== "webcam" || !scanning) return;
+
+    let html5QrCode = null;
+
+    try {
+      html5QrCode = new Html5Qrcode("qr-reader");
+      scannerRef.current = html5QrCode;
+
+      const onScanSuccess = (decodedText) => {
+        const now = Date.now();
+        if (decodedText === lastVerifiedCidRef.current && now - lastScanTimeRef.current < 3500) {
+          return;
+        }
+        if (processingRef.current) return;
+        lastVerifiedCidRef.current = decodedText;
+        lastScanTimeRef.current = now;
+        processingRef.current = true;
+        handleQRVerification(decodedText);
+      };
+
+      html5QrCode.start(
+        { facingMode: "user" },
+        {
+          fps: 10,
+          qrbox: { width: 280, height: 280 },
+        },
+        onScanSuccess,
+        () => {}
+      ).catch((err) => {
+        console.warn("User camera failed, trying default camera:", err);
+        html5QrCode.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: { width: 280, height: 280 } },
+          onScanSuccess,
+          () => {}
+        ).catch((finalErr) => {
+          console.error("Camera access failed:", finalErr);
+          alert("Could not access laptop webcam. Please grant camera permission in your browser.");
+          setScanning(false);
+        });
+      });
+    } catch (e) {
+      console.error("Scanner initialization error:", e);
+      setScanning(false);
+    }
+
+    return () => {
+      if (scannerRef.current && scannerRef.current.isScanning) {
+        scannerRef.current.stop().catch(console.error);
+        scannerRef.current = null;
+      }
+    };
+  }, [scannerType, scanning, handleQRVerification]);
+
   return (
     <div className="employer-verify">
-
       {/* Header */}
       <div className="employer-verify-header">
         <div>
-          <h1>Verify Certificate</h1>
-          <p>
-            Verify academic certificates manually or by scanning QR codes.
-          </p>
+          <h1>Instant Certificate Verification Station</h1>
+          <p>Autonomous QR Code Verification against Ethereum Blockchain &amp; MySQL</p>
         </div>
 
         <button
@@ -280,230 +380,248 @@ function EmployerVerify() {
         </button>
       </div>
 
-      {/* QR Scanner Section */}
-      <div className="employer-verify-card">
+      {/* Side-by-Side Verification Workspace */}
+      <div className="verify-workspace-grid">
+        {/* Left Column: Camera Feed & Controls */}
+        <div className="verify-col-card camera-card">
+          <div className="card-top-bar">
+            <div className="card-title-group">
+              <span className="live-indicator">
+                <span className="live-dot" /> LIVE
+              </span>
+              <h3>Camera Viewport</h3>
+            </div>
 
-        <div className="verify-main-icon">
-          <FaQrcode />
-        </div>
-
-        <h2>Scan Certificate QR Code</h2>
-
-        <p className="verify-description">
-          Scan the QR code printed on the certificate to verify its
-          registered IPFS document.
-        </p>
-
-        {!scanning ? (
-          <button
-            type="button"
-            className="verify-button"
-            onClick={() => {
-              setResult(null);
-              processingRef.current = false;
-              setScanning(true);
-            }}
-            disabled={loading}
-          >
-            <FaQrcode />
-            Scan QR Code
-          </button>
-        ) : (
-          <div
-            id="qr-reader"
-            style={{
-              width: "100%",
-              marginTop: "20px",
-            }}
-          />
-        )}
-
-      </div>
-
-      {/* Manual Verification Section */}
-      <div className="employer-verify-card">
-
-        <div className="verify-main-icon">
-          <FaShieldAlt />
-        </div>
-
-        <h2>Manual Certificate Verification</h2>
-
-        <p className="verify-description">
-          Enter the certificate ID and upload the certificate PDF
-          to verify its authenticity using SHA-256 hash comparison.
-        </p>
-
-        <form onSubmit={handleVerify}>
-
-          {/* Certificate ID */}
-          <div className="verify-input-group">
-
-            <label htmlFor="certificateId">
-              Certificate ID
-            </label>
-
-            <div className="verify-input-box">
-
-              <FaSearch className="verify-input-icon" />
-
-              <input
-                id="certificateId"
-                type="text"
-                placeholder="Enter certificate ID"
-                value={certificateId}
-                onChange={(e) => {
-                  setCertificateId(e.target.value);
-                  setResult(null);
+            {/* Camera Source Selector Tabs */}
+            <div className="scanner-source-tabs compact">
+              <button
+                type="button"
+                className={`scanner-tab-btn ${scannerType === "esp32" ? "active" : ""}`}
+                onClick={() => {
+                  setScannerType("esp32");
+                  setScanning(false);
                 }}
-              />
+              >
+                <FaWifi /> ESP32-CAM
+              </button>
 
+              <button
+                type="button"
+                className={`scanner-tab-btn ${scannerType === "webcam" ? "active" : ""}`}
+                onClick={() => {
+                  setScannerType("webcam");
+                }}
+              >
+                <FaCamera /> Laptop WebCam
+              </button>
             </div>
           </div>
 
-          {/* Certificate PDF */}
-          <div className="verify-input-group">
+          {/* ESP32 Hardware Camera View */}
+          {scannerType === "esp32" && (
+            <div className="esp32-scanner-wrapper">
+              {/* Toolbar */}
+              <div className="esp32-toolbar">
+                <div className="esp32-ip-input-box">
+                  <span className="ip-label">Camera:</span>
+                  <input
+                    type="text"
+                    value={espIp}
+                    onChange={(e) => setEspIp(e.target.value)}
+                    placeholder="esp32cam.local"
+                    className="esp32-ip-field"
+                  />
+                </div>
 
-            <label htmlFor="certificateFile">
-              Certificate PDF
-            </label>
+                <div className="esp32-btn-group">
+                  <button
+                    type="button"
+                    className={`esp-control-btn ${flashOn ? "flash-active" : ""}`}
+                    onClick={toggleFlash}
+                    title="Toggle Flash LED"
+                  >
+                    <FaLightbulb />
+                    {flashOn ? "Flash ON" : "Flash OFF"}
+                  </button>
 
-            <div className="certificate-file-box">
-
-              <FaFilePdf className="certificate-file-icon" />
-
-              <input
-                id="certificateFile"
-                type="file"
-                accept=".pdf,application/pdf"
-                onChange={(e) => {
-                  setCertificateFile(e.target.files[0] || null);
-                  setResult(null);
-                }}
-              />
-
-            </div>
-
-            {certificateFile && (
-              <p className="selected-file">
-                Selected file: {certificateFile.name}
-              </p>
-            )}
-
-          </div>
-
-          {/* Verify Button */}
-          <button
-            type="submit"
-            className="verify-button"
-            disabled={loading}
-          >
-            {loading ? (
-              "Verifying..."
-            ) : (
-              <>
-                <FaSearch />
-                Verify Certificate
-              </>
-            )}
-          </button>
-
-        </form>
-      </div>
-
-      {/* Verification Result */}
-      {result && (
-        <div className={`verification-result ${result.type}`}>
-
-          <div className="result-title">
-            {result.title}
-          </div>
-
-          <p>{result.message}</p>
-
-          {result.certificate && (
-            <div className="certificate-details">
-
-              <div>
-                <span>Certificate ID</span>
-                <strong>
-                  {result.certificate.certificateNumber}
-                </strong>
+                  <button
+                    type="button"
+                    className="esp-control-btn"
+                    onClick={() => setStreamKey(Date.now())}
+                    title="Reconnect Stream"
+                  >
+                    <FaSyncAlt />
+                    Reload
+                  </button>
+                </div>
               </div>
 
-              <div>
-                <span>Student ID</span>
-                <strong>
-                  {result.certificate.studentId}
-                </strong>
+              {/* Live Video Feed */}
+              <div className="esp32-video-frame">
+                <img
+                  key={streamKey}
+                  ref={streamImgRef}
+                  crossOrigin="anonymous"
+                  src={espIp === "esp32cam.local" ? "/esp32-stream" : `http://${espIp}:81/stream`}
+                  alt="ESP32-CAM Live Feed"
+                  className="esp32-stream-img"
+                  onError={(e) => {
+                    if (e.target.src.includes("/esp32-stream")) {
+                      e.target.src = `http://${espIp}:81/stream`;
+                    } else if (e.target.src.includes(":81/stream")) {
+                      e.target.src = `http://${espIp}/stream`;
+                    }
+                  }}
+                />
+                <div className="esp32-scan-target" />
+                <div className="esp32-status-pill">{espStatus}</div>
               </div>
 
-              <div>
-                <span>Student Name</span>
-                <strong>
-                  {result.certificate.studentName}
-                </strong>
+              {/* Real-time scanning footer */}
+              <div className="camera-footer-banner">
+                <span className="pulse-beacon" />
+                <span>Hands-free auto-scan active — hold any QR code in the target box</span>
               </div>
-
-              <div>
-                <span>Stored Certificate Hash</span>
-                <strong className="hash-value">
-                  {result.certificate.certificateHash}
-                </strong>
-              </div>
-
-              <div>
-                <span>Verified Certificate Hash</span>
-                <strong className="hash-value">
-                  {result.certificate.verifiedHash}
-                </strong>
-              </div>
-
-              <div>
-                <span>IPFS CID</span>
-                <strong className="hash-value">
-                  {result.certificate.ipfsCid}
-                </strong>
-              </div>
-
             </div>
           )}
 
+          {/* Laptop WebCam View */}
+          {scannerType === "webcam" && (
+            <div className="webcam-scanner-wrapper">
+              {!scanning ? (
+                <div className="webcam-start-box">
+                  <p>Activate your built-in laptop camera for real-time QR scanning.</p>
+                  <button
+                    type="button"
+                    className="verify-button"
+                    onClick={() => {
+                      processingRef.current = false;
+                      setScanning(true);
+                    }}
+                    disabled={loading}
+                  >
+                    <FaCamera />
+                    Start Laptop Camera
+                  </button>
+                </div>
+              ) : (
+                <div className="webcam-active-box">
+                  <div id="qr-reader" className="webcam-viewport" />
+                  <button
+                    type="button"
+                    className="esp-control-btn stop-camera-btn"
+                    onClick={() => {
+                      if (scannerRef.current && scannerRef.current.isScanning) {
+                        scannerRef.current.stop().catch(console.error);
+                      }
+                      setScanning(false);
+                    }}
+                  >
+                    Stop Camera
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
-      )}
 
-      {/* Verification Information */}
-      <div className="verification-info">
-
-        <h2>Verification Results</h2>
-
-        <div className="result-info-grid">
-
-          <div className="result-info verified-info">
-            <strong>VERIFIED</strong>
-            <p>
-              The certificate hash matches the trusted certificate record.
-            </p>
+        {/* Right Column: Real-Time Verification Result */}
+        <div className="verify-col-card result-col-card">
+          <div className="card-top-bar">
+            <h3>Verification Status</h3>
+            {result && (
+              <button
+                type="button"
+                className="clear-result-btn"
+                onClick={() => {
+                  setResult(null);
+                  lastVerifiedCidRef.current = "";
+                }}
+              >
+                Clear
+              </button>
+            )}
           </div>
 
-          <div className="result-info tampered-info">
-            <strong>NOT VERIFIED / TAMPERED</strong>
-            <p>
-              The certificate hash does not match the trusted record.
-            </p>
-          </div>
+          {/* Loading Indicator */}
+          {loading && (
+            <div className="result-standby-box loading-state">
+              <FaSpinner className="spinner-icon rotating" />
+              <h4>Verifying Against Blockchain...</h4>
+              <p>Comparing cryptographic hash against Ethereum smart contract.</p>
+            </div>
+          )}
 
-          <div className="result-info not-found-info">
-            <strong>CERTIFICATE NOT FOUND</strong>
-            <p>
-              No registered certificate was found for the scanned CID
-              or entered ID.
-            </p>
-          </div>
+          {/* Result Card */}
+          {!loading && result && (
+            <div className={`verification-result-card ${result.type}`}>
+              <div className="result-header-banner">
+                {result.type === "verified" && <FaCheckCircle className="status-banner-icon" />}
+                {result.type === "tampered" && <FaTimesCircle className="status-banner-icon" />}
+                {result.type === "not-found" && <FaExclamationTriangle className="status-banner-icon" />}
+                <div>
+                  <h4 className="result-main-title">{result.title}</h4>
+                  <p className="result-sub-msg">{result.message}</p>
+                </div>
+              </div>
 
+              {result.certificate && (
+                <div className="result-details-table">
+                  <div className="detail-row">
+                    <span className="detail-label">Student Name:</span>
+                    <strong className="detail-val student-name-highlight">
+                      {result.certificate.studentName || "N/A"}
+                    </strong>
+                  </div>
+
+                  <div className="detail-row">
+                    <span className="detail-label">Student ID:</span>
+                    <strong className="detail-val">{result.certificate.studentId || "N/A"}</strong>
+                  </div>
+
+                  <div className="detail-row">
+                    <span className="detail-label">Certificate ID:</span>
+                    <strong className="detail-val">{result.certificate.certificateNumber || "N/A"}</strong>
+                  </div>
+
+                  <div className="detail-row">
+                    <span className="detail-label">Blockchain Hash:</span>
+                    <code className="detail-code">
+                      {result.certificate.certificateHash || "N/A"}
+                    </code>
+                  </div>
+
+                  <div className="detail-row">
+                    <span className="detail-label">IPFS CID:</span>
+                    <code className="detail-code">{result.certificate.ipfsCid || "N/A"}</code>
+                  </div>
+                </div>
+              )}
+
+              <div className="ready-next-notice">
+                <span className="live-dot" /> Ready for next certificate — just show it to the camera!
+              </div>
+            </div>
+          )}
+
+          {/* Standby / Awaiting Scan State */}
+          {!loading && !result && (
+            <div className="result-standby-box awaiting-state">
+              <div className="standby-icon-ring">
+                <FaShieldAlt className="shield-pulse-icon" />
+              </div>
+              <h4>Awaiting Certificate QR Code</h4>
+              <p>
+                Hold a certificate's QR code in front of the camera. The verification result and
+                blockchain details will appear here automatically.
+              </p>
+              <div className="standby-tips">
+                <span>💡 Keep the phone 25–35 cm away from the camera for best focus</span>
+              </div>
+            </div>
+          )}
         </div>
       </div>
-
     </div>
   );
 }

@@ -23,7 +23,7 @@ function AdminCertificates() {
     const loadCertificates = async () => {
       try {
         const response = await fetch(
-          "http://localhost:8081/api/certificates"
+          "/api/certificates"
         );
 
         if (!response.ok) {
@@ -135,7 +135,7 @@ function AdminCertificates() {
       );
 
       const response = await fetch(
-        "http://localhost:8081/api/certificates",
+        "/api/certificates",
         {
           method: "POST",
           body: data

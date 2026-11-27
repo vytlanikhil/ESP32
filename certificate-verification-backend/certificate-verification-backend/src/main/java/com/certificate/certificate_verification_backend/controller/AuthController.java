@@ -11,10 +11,7 @@ import com.certificate.certificate_verification_backend.service.UserService;
 
 @RestController
 @RequestMapping("/api/auth")
-@CrossOrigin(origins = {
-	    "http://localhost:5173",
-	    "http://localhost:5174"
-	})
+@CrossOrigin(originPatterns = "*")
 public class AuthController {
 
     private final UserService userService;

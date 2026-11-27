@@ -14,10 +14,7 @@ import com.certificate.certificate_verification_backend.service.PinataService;
 
 @RestController
 @RequestMapping("/api/certificates")
-@CrossOrigin(origins = {
-        "http://localhost:5173",
-        "http://localhost:5174"
-})
+@CrossOrigin(originPatterns = "*")
 public class CertificateController {
 
     private final CertificateService certificateService;

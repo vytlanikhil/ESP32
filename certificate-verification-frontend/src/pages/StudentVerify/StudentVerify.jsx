@@ -40,7 +40,7 @@ function StudentVerify() {
       formData.append("certificateFile", certificateFile);
 
       const response = await fetch(
-        "http://localhost:8081/api/verification/verify",
+        "/api/verification/verify",
         {
           method: "POST",
           headers: {

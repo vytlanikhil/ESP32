@@ -1,5 +1,6 @@
 package com.certificate.certificate_verification_backend.service;
 
+import java.util.List;
 import org.springframework.stereotype.Service;
 
 import com.certificate.certificate_verification_backend.entity.VerificationLog;
@@ -16,5 +17,9 @@ public class VerificationLogService {
 
     public VerificationLog saveLog(VerificationLog log) {
         return verificationLogRepository.save(log);
+    }
+
+    public List<VerificationLog> getAllLogs() {
+        return verificationLogRepository.findAll();
     }
 }

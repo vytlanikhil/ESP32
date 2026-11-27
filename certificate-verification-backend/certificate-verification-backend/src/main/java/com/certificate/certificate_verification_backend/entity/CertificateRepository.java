@@ -7,4 +7,5 @@ import java.util.Optional;
 public interface CertificateRepository extends JpaRepository<Certificate, Long> {
 
     Optional<Certificate> findByCertificateNumber(String certificateNumber);
+    Optional<Certificate> findByIpfsCid(String ipfsCid);
 }

@@ -34,6 +34,10 @@ public class CertificateService {
                 .findByCertificateNumber(certificateNumber);
     }
 
+    public Optional<Certificate> findByIpfsCid(String ipfsCid) {
+        return certificateRepository.findByIpfsCid(ipfsCid);
+    }
+
     public List<Certificate> getAllCertificates() {
 
         return certificateRepository.findAll();

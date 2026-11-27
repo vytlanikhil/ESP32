@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import "./EmployerHistory.css";
 import { FaHistory, FaArrowLeft } from "react-icons/fa";
 
-const API_URL = "http://localhost:8081";
+const API_URL = "";
 
 function EmployerHistory() {
   const [history, setHistory] = useState([]);

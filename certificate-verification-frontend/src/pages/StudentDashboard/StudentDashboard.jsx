@@ -2,7 +2,7 @@
 import "./StudentDashboard.css";
 import { useEffect, useState } from "react";
 
-const API_URL = "http://localhost:8081";
+const API_URL = "";
 
 function StudentDashboard() {
   const [certificates, setCertificates] = useState([]);
@@ -30,16 +30,22 @@ function StudentDashboard() {
           ? { Authorization: `Bearer ${token}` }
           : {};
 
-        const [certResponse, logsResponse] = await Promise.all([
-          fetch(`${API_URL}/api/certificates`, { headers }),
-          fetch(`${API_URL}/api/verification/logs`, { headers }),
-        ]);
+        const certResponse = await fetch(`${API_URL}/api/certificates`, { headers });
 
         if (!certResponse.ok) {
           throw new Error("Unable to load certificate records.");
         }
 
         const allCertificates = await certResponse.json();
+
+        try {
+          const logsResponse = await fetch(`${API_URL}/api/verification/logs`, { headers });
+          if (logsResponse.ok) {
+            await logsResponse.json();
+          }
+        } catch {
+          // Ignore missing verification logs endpoint
+        }
 
         const ownCertificates = Array.isArray(allCertificates)
           ? allCertificates.filter((certificate) => {
@@ -62,12 +68,6 @@ function StudentDashboard() {
           : [];
 
         setCertificates(ownCertificates);
-
-        if (logsResponse.ok) {
-          // Logs are global and cannot safely be attributed to this student.
-          await logsResponse.json();
-        }
-
         setLogs([]);
       } catch (err) {
         setError(err.message || "Unable to load dashboard.");

@@ -27,7 +27,7 @@ function StudentCertificates() {
         const token = localStorage.getItem("token");
 
         const response = await fetch(
-          "http://localhost:8081/api/certificates",
+          "/api/certificates",
           {
             headers: token
               ? { Authorization: `Bearer ${token}` }

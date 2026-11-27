@@ -2,7 +2,7 @@
 import "./AdminDashboard.css";
 import { useEffect, useState } from "react";
 
-const API_URL = "http://localhost:8081";
+const API_URL = "";
 
 function AdminDashboard() {
   const [certificates, setCertificates] = useState([]);

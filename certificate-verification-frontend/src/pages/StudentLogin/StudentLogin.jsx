@@ -29,7 +29,7 @@ function StudentLogin() {
 
     try {
       const response = await fetch(
-        "http://localhost:8081/api/auth/login",
+        "/api/auth/login",
         {
           method: "POST",
           headers: {
@@ -42,15 +42,19 @@ function StudentLogin() {
         }
       );
 
-      const data = await response.json();
-
       if (!response.ok) {
-        throw new Error(
-          typeof data === "string"
-            ? data
-            : data.message || "Invalid email or password."
-        );
+        const errorText = await response.text();
+        let errorMessage = "Invalid email or password.";
+        try {
+          const parsed = JSON.parse(errorText);
+          errorMessage = parsed.message || errorText;
+        } catch {
+          if (errorText) errorMessage = errorText;
+        }
+        throw new Error(errorMessage);
       }
+
+      const data = await response.json();
 
       if (data.role?.toUpperCase() !== "STUDENT") {
         throw new Error(
@@ -68,10 +72,14 @@ function StudentLogin() {
       localStorage.setItem("token", data.token);
 
       // Save the user information returned by Spring Boot
+      const extractedStudentId =
+        data.studentId ??
+        data.student_id ??
+        (email.includes("@") ? email.split("@")[0].trim() : null);
+
       const loggedInUser = {
         userId: data.userId ?? data.id ?? null,
-        studentId:
-          data.studentId ?? data.student_id ?? null,
+        studentId: extractedStudentId,
         name: data.name || "",
         email: data.email || email.trim(),
         role: data.role,

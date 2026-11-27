@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import "./EmployerDashboard.css";
 
-const API_URL = "http://localhost:8081";
+const API_URL = "";
 
 function EmployerDashboard() {
   const [user] = useState(() => {

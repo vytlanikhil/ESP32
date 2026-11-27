@@ -1,455 +1,605 @@
 /* =========================================
-   Employer Verify Page
+   Instant Certificate Verification Station
    ========================================= */
 
 .employer-verify {
   min-height: 100vh;
-  padding: 40px 50px;
-  background: #f5f7fb;
-  color: #1f2937;
+  padding: 30px 40px;
+  background: #f8fafc;
+  color: #1e293b;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
 }
 
-
-/* =========================================
-   Header
-   ========================================= */
-
+/* Header */
 .employer-verify-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 35px;
+  max-width: 1360px;
+  margin: 0 auto 24px auto;
 }
 
 .employer-verify-header h1 {
   margin: 0;
-  font-size: 32px;
-  font-weight: 700;
-  color: #111827;
+  font-size: 26px;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.5px;
 }
 
 .employer-verify-header p {
-  margin-top: 8px;
-  color: #6b7280;
-  font-size: 15px;
+  margin: 4px 0 0 0;
+  color: #64748b;
+  font-size: 14px;
 }
 
-
-/* =========================================
-   Back Dashboard Button
-   ========================================= */
-
 .back-dashboard-btn {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 8px;
-  border: none;
+  border: 1px solid #e2e8f0;
   background: #ffffff;
-  color: #374151;
-  padding: 11px 18px;
+  color: #475569;
+  padding: 9px 16px;
   border-radius: 8px;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-  transition: 0.2s ease;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  transition: all 0.2s ease;
 }
 
 .back-dashboard-btn:hover {
-  background: #f3f4f6;
-  transform: translateY(-1px);
+  background: #f1f5f9;
+  color: #0f172a;
 }
 
-
-/* =========================================
-   Main Verification Card
-   ========================================= */
-
-.employer-verify-card {
-  max-width: 850px;
+/* Side-by-Side Workspace Grid */
+.verify-workspace-grid {
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  gap: 26px;
+  max-width: 1360px;
   margin: 0 auto;
-  padding: 40px;
-  background: #ffffff;
-  border-radius: 16px;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.07);
-  text-align: center;
+  align-items: stretch;
 }
 
-.verify-main-icon {
-  width: 70px;
-  height: 70px;
-  margin: 0 auto 18px;
+/* Common Column Card */
+.verify-col-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
+  display: flex;
+  flex-direction: column;
+}
 
+.card-top-bar {
   display: flex;
   align-items: center;
-  justify-content: center;
-
-  border-radius: 50%;
-  background: #eef2ff;
-  color: #4f46e5;
-  font-size: 28px;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #f1f5f9;
 }
 
-.employer-verify-card h2 {
+.card-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.card-top-bar h3 {
   margin: 0;
-  font-size: 25px;
-  color: #111827;
+  font-size: 17px;
+  font-weight: 700;
+  color: #0f172a;
 }
 
-.verify-description {
-  max-width: 600px;
-  margin: 12px auto 30px;
-  color: #6b7280;
-  line-height: 1.6;
-  font-size: 15px;
+.live-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #fef2f2;
+  color: #dc2626;
+  border: 1px solid #fecaca;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 12px;
+  letter-spacing: 0.5px;
 }
 
-
-/* =========================================
-   Input
-   ========================================= */
-
-.verify-input-group {
-  max-width: 650px;
-  margin: 0 auto;
-  text-align: left;
+.live-dot {
+  width: 7px;
+  height: 7px;
+  background: #dc2626;
+  border-radius: 50%;
+  animation: pulse-dot 1.2s infinite;
 }
 
-.verify-input-group label {
-  display: block;
-  margin-bottom: 8px;
-  color: #374151;
-  font-size: 14px;
+@keyframes pulse-dot {
+  0% { transform: scale(0.9); opacity: 0.8; }
+  50% { transform: scale(1.3); opacity: 1; }
+  100% { transform: scale(0.9); opacity: 0.8; }
+}
+
+/* Compact Scanner Tabs */
+.scanner-source-tabs.compact {
+  display: flex;
+  gap: 6px;
+  background: #f1f5f9;
+  padding: 4px;
+  border-radius: 10px;
+}
+
+.scanner-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: transparent;
+  color: #64748b;
+  padding: 6px 12px;
+  border-radius: 7px;
+  font-size: 12px;
   font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
 }
 
-.verify-input-box {
+.scanner-tab-btn.active {
+  background: #ffffff;
+  color: #4f46e5;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+/* ESP32 Camera Controls Toolbar */
+.esp32-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  gap: 10px;
+}
+
+.esp32-ip-input-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ip-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.esp32-ip-field {
+  padding: 6px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 12px;
+  width: 140px;
+  color: #0f172a;
+  outline: none;
+}
+
+.esp32-ip-field:focus {
+  border-color: #4f46e5;
+}
+
+.esp32-btn-group {
+  display: flex;
+  gap: 8px;
+}
+
+.esp-control-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.esp-control-btn:hover {
+  background: #f8fafc;
+}
+
+.esp-control-btn.flash-active {
+  background: #fef3c7;
+  border-color: #f59e0b;
+  color: #92400e;
+}
+
+/* Video Frame Viewport */
+.esp32-video-frame {
   position: relative;
   width: 100%;
-}
-
-.verify-input-icon {
-  position: absolute;
-  left: 15px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: #9ca3af;
-  font-size: 16px;
-}
-
-.verify-input-box input {
-  width: 100%;
-  box-sizing: border-box;
-
-  padding: 14px 16px 14px 45px;
-
-  border: 1px solid #d1d5db;
-  border-radius: 9px;
-
-  outline: none;
-  font-size: 15px;
-  color: #111827;
-
-  transition: 0.2s ease;
-}
-
-.verify-input-box input::placeholder {
-  color: #9ca3af;
-}
-
-.verify-input-box input:focus {
-  border-color: #4f46e5;
-  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
-}
-
-
-/* =========================================
-   Verify Button
-   ========================================= */
-
-.verify-button {
-  width: 100%;
-  max-width: 650px;
-
-  margin-top: 20px;
-  padding: 14px 20px;
-
+  aspect-ratio: 4/3;
+  max-height: 380px;
+  background: #0f172a;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.6);
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 9px;
+}
 
-  border: none;
-  border-radius: 9px;
+.esp32-stream-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 
+/* Target Box Reticle */
+.esp32-scan-target {
+  position: absolute;
+  width: 210px;
+  height: 210px;
+  border: 2px dashed #38bdf8;
+  border-radius: 14px;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  animation: reticle-pulse 2s infinite ease-in-out;
+}
+
+@keyframes reticle-pulse {
+  0% { border-color: rgba(56, 189, 248, 0.6); }
+  50% { border-color: rgba(56, 189, 248, 1); }
+  100% { border-color: rgba(56, 189, 248, 0.6); }
+}
+
+.esp32-status-pill {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(15, 23, 42, 0.88);
+  backdrop-filter: blur(6px);
+  color: #38bdf8;
+  padding: 5px 14px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  white-space: nowrap;
+}
+
+.camera-footer-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 8px 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 12px;
+  color: #475569;
+}
+
+.pulse-beacon {
+  width: 8px;
+  height: 8px;
+  background: #10b981;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+  flex-shrink: 0;
+}
+
+/* Laptop Webcam View */
+.webcam-scanner-wrapper {
+  padding: 10px 0;
+}
+
+.webcam-start-box {
+  text-align: center;
+  padding: 40px 20px;
+}
+
+.webcam-start-box p {
+  color: #64748b;
+  font-size: 14px;
+  margin-bottom: 20px;
+}
+
+.verify-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   background: #4f46e5;
   color: #ffffff;
-
-  font-size: 15px;
-  font-weight: 600;
-
+  border: none;
+  padding: 12px 24px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 700;
   cursor: pointer;
-  transition: 0.2s ease;
+  transition: all 0.2s;
 }
 
 .verify-button:hover {
   background: #4338ca;
-  transform: translateY(-1px);
 }
 
-.verify-button:disabled {
-  opacity: 0.65;
-  cursor: not-allowed;
-  transform: none;
-}
-
-
-/* =========================================
-   Verification Result
-   ========================================= */
-
-.verification-result {
-  max-width: 650px;
-  margin: 30px auto 0;
-  padding: 22px;
+.webcam-viewport {
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
   border-radius: 12px;
-  text-align: left;
-  border: 1px solid transparent;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
-.verification-result .result-title {
+.stop-camera-btn {
+  margin-top: 14px;
+  background: #ef4444;
+  color: #ffffff;
+  border-color: #dc2626;
+}
+
+.stop-camera-btn:hover {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+/* Right Column: Verification Results */
+.result-col-card {
+  position: relative;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+}
+
+.clear-result-btn {
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #64748b;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.clear-result-btn:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+/* Standby / Awaiting Scan State */
+.result-standby-box {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 40px 20px;
+}
+
+.standby-icon-ring {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: #eef2ff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.shield-pulse-icon {
+  font-size: 32px;
+  color: #4f46e5;
+  animation: shield-beat 2.2s infinite ease-in-out;
+}
+
+@keyframes shield-beat {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+
+.result-standby-box h4 {
+  margin: 0 0 8px 0;
   font-size: 18px;
   font-weight: 700;
-  margin-bottom: 8px;
+  color: #0f172a;
 }
 
-.verification-result p {
+.result-standby-box p {
   margin: 0;
-  font-size: 14px;
+  font-size: 13px;
+  color: #64748b;
+  max-width: 380px;
   line-height: 1.6;
 }
 
-
-/* VERIFIED */
-
-.verification-result.verified {
-  background: #ecfdf5;
-  border-color: #a7f3d0;
-  color: #065f46;
-}
-
-
-/* NOT VERIFIED / TAMPERED */
-
-.verification-result.tampered {
-  background: #fff7ed;
-  border-color: #fed7aa;
-  color: #9a3412;
-}
-
-
-/* CERTIFICATE NOT FOUND */
-
-.verification-result.not-found {
-  background: #fef2f2;
-  border-color: #fecaca;
-  color: #991b1b;
-}
-
-
-/* Error */
-
-.verification-result.error {
-  background: #fff7ed;
-  border-color: #fed7aa;
-  color: #9a3412;
-}
-
-
-/* =========================================
-   Certificate Details
-   ========================================= */
-
-.certificate-details {
-  margin-top: 20px;
-  padding-top: 18px;
-  border-top: 1px solid rgba(0, 0, 0, 0.08);
-
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 15px;
-}
-
-.certificate-details div {
-  background: rgba(255, 255, 255, 0.7);
-  padding: 13px;
+.standby-tips {
+  margin-top: 24px;
+  padding: 8px 14px;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
   border-radius: 8px;
-}
-
-.certificate-details span {
-  display: block;
-  margin-bottom: 5px;
-
   font-size: 12px;
-  color: #6b7280;
-  font-weight: 500;
+  color: #475569;
 }
 
-.certificate-details strong {
-  display: block;
-
-  font-size: 14px;
-  color: #111827;
-
-  word-break: break-word;
+/* Loading State */
+.loading-state .spinner-icon {
+  font-size: 36px;
+  color: #4f46e5;
+  margin-bottom: 16px;
 }
 
-.certificate-details .hash-value {
-  font-family: monospace;
-  font-size: 12px;
-  line-height: 1.5;
+.rotating {
+  animation: spin 1s linear infinite;
 }
 
-
-/* =========================================
-   Verification Information
-   ========================================= */
-
-.verification-info {
-  max-width: 1100px;
-  margin: 40px auto 0;
+@keyframes spin {
+  100% { transform: rotate(360deg); }
 }
 
-.verification-info h2 {
-  margin-bottom: 20px;
-  font-size: 21px;
-  color: #111827;
-}
-
-.result-info-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 18px;
-}
-
-.result-info {
-  padding: 20px;
+/* Result Card */
+.verification-result-card {
   border-radius: 12px;
-  background: #ffffff;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
-.result-info strong {
-  display: block;
-  margin-bottom: 8px;
-  font-size: 14px;
+.verification-result-card.verified {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
 }
 
-.result-info p {
-  margin: 0;
-  color: #6b7280;
-  font-size: 13px;
-  line-height: 1.5;
+.verification-result-card.tampered {
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
 }
 
-
-/* Result information colors */
-
-.verified-info {
-  border-left: 4px solid #10b981;
+.verification-result-card.not-found {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
 }
 
-.verified-info strong {
-  color: #047857;
+.verification-result-card.error {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
 }
 
-.tampered-info {
-  border-left: 4px solid #f97316;
-}
-
-.tampered-info strong {
-  color: #c2410c;
-}
-
-.not-found-info {
-  border-left: 4px solid #ef4444;
-}
-
-.not-found-info strong {
-  color: #b91c1c;
-}
-
-
-/* =========================================
-   Responsive Design
-   ========================================= */
-
-@media (max-width: 900px) {
-
-  .employer-verify {
-    padding: 30px 25px;
-  }
-
-  .result-info-grid {
-    grid-template-columns: 1fr;
-  }
-
-}
-
-
-@media (max-width: 650px) {
-
-  .employer-verify {
-    padding: 25px 15px;
-  }
-
-  .employer-verify-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 18px;
-  }
-
-  .employer-verify-header h1 {
-    font-size: 27px;
-  }
-
-  .employer-verify-card {
-    padding: 25px 18px;
-  }
-
-  .certificate-details {
-    grid-template-columns: 1fr;
-  }
-
-  .verify-button {
-    max-width: 100%;
-  }
-
-}
-.certificate-file-box {
+.result-header-banner {
   display: flex;
   align-items: center;
-  gap: 12px;
-  border: 1px solid #d9dce5;
-  border-radius: 10px;
-  padding: 12px 14px;
-  background: #ffffff;
+  gap: 14px;
 }
 
-.certificate-file-icon {
-  color: #4f46e5;
-  font-size: 20px;
+.status-banner-icon {
+  font-size: 36px;
   flex-shrink: 0;
 }
 
-.certificate-file-box input[type="file"] {
-  width: 100%;
-  font-size: 14px;
-  cursor: pointer;
+.verified .status-banner-icon {
+  color: #16a34a;
 }
 
-.selected-file {
-  margin-top: 8px;
+.tampered .status-banner-icon {
+  color: #ea580c;
+}
+
+.not-found .status-banner-icon,
+.error .status-banner-icon {
+  color: #dc2626;
+}
+
+.result-main-title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+}
+
+.verified .result-main-title {
+  color: #15803d;
+}
+
+.tampered .result-main-title {
+  color: #c2410c;
+}
+
+.not-found .result-main-title,
+.error .result-main-title {
+  color: #b91c1c;
+}
+
+.result-sub-msg {
+  margin: 3px 0 0 0;
   font-size: 13px;
-  color: #555;
+  color: #475569;
+}
+
+/* Details Table */
+.result-details-table {
+  background: #ffffff;
+  border-radius: 10px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.detail-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.detail-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.detail-label {
+  color: #64748b;
+  font-weight: 600;
+}
+
+.detail-val {
+  color: #0f172a;
+}
+
+.student-name-highlight {
+  font-size: 14px;
+  font-weight: 800;
+  color: #4f46e5;
+}
+
+.detail-code {
+  font-family: monospace;
+  font-size: 11px;
+  background: #f1f5f9;
+  padding: 3px 6px;
+  border-radius: 4px;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #0f172a;
+}
+
+.ready-next-notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #15803d;
+  background: rgba(22, 163, 74, 0.08);
+  padding: 8px 12px;
+  border-radius: 8px;
+}
+
+/* Responsive */
+@media (max-width: 980px) {
+  .verify-workspace-grid {
+    grid-template-columns: 1fr;
+  }
 }

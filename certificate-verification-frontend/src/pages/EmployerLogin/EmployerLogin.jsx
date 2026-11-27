@@ -36,7 +36,7 @@ function EmployerLogin() {
     try {
 
       const response = await fetch(
-        "http://localhost:8081/api/auth/login",
+        "/api/auth/login",
         {
           method: "POST",
 
