@@ -1,175 +1,300 @@
-# Blockchain-Based Academic Certificate Verification System
+# 🎓 Blockchain-Based Academic Certificate Verification System
+### With Autonomous ESP32-CAM Hardware Verification Station
+
+[![Solidity](https://img.shields.io/badge/Solidity-0.8.28-black?logo=solidity)](https://soliditylang.org/)
+[![Hardhat](https://img.shields.io/badge/Hardhat-Ethereum-yellow)](https://hardhat.org/)
+[![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.x-green?logo=springboot)](https://spring.io/projects/spring-boot)
+[![React](https://img.shields.io/badge/React-18-blue?logo=react)](https://react.dev/)
+[![Vite](https://img.shields.io/badge/Vite-5-purple?logo=vite)](https://vitejs.dev/)
+[![ESP32-CAM](https://img.shields.io/badge/Hardware-ESP32--CAM-red?logo=espressif)](https://www.espressif.com/)
+[![MySQL](https://img.shields.io/badge/Database-MySQL_8.0-blue?logo=mysql)](https://www.mysql.com/)
+
+---
 
 ## 📌 Project Overview
 
-The Blockchain-Based Academic Certificate Verification System is a web application designed to make academic certificate verification secure, transparent, and reliable.
+The **Blockchain-Based Academic Certificate Verification System** is a full-stack, enterprise-grade solution that eliminates diploma fraud and certificate forgery. It combines:
+1. **Ethereum Smart Contracts (Hardhat)** for immutable, tamper-proof record storage.
+2. **SHA-256 Cryptographic Hashing** for document tamper detection.
+3. **Decentralized Storage (IPFS)** for verifiable PDF certificate distribution.
+4. **Spring Boot Backend & MySQL** for role-based access control, logging, and metadata persistence.
+5. **React + Vite Frontend** with dedicated portals for Universities, Students, and Employers.
+6. **Physical ESP32-CAM Hardware Station** providing hands-free, autonomous QR code recognition and real-time verification against the blockchain.
 
-The system uses blockchain technology and the InterPlanetary File System (IPFS) to store certificate verification records and documents. It allows universities to upload certificates, students to access their certificates, and employers to verify certificate authenticity using QR codes or manual document uploads.
+---
 
-The system uses SHA-256 hashing to detect certificate modifications and blockchain records to provide a tamper-resistant verification reference.
+## 🏗️ System Architecture & Workflow
 
-## 🎯 Objectives
+```mermaid
+flowchart TD
+    subgraph Issue ["1. Certificate Issuance (University)"]
+        A["University Admin"] -->|"Uploads PDF"| B["Spring Boot Backend"]
+        B -->|"Computes SHA-256 Hash"| C["Hash Generator"]
+        B -->|"Uploads PDF"| D["IPFS / Pinata"]
+        B -->|"Records Hash & CID"| E["Solidity Smart Contract (Ethereum)"]
+        B -->|"Saves Metadata"| F[("MySQL Database")]
+    end
 
-- Prevent academic certificate forgery.
-- Provide secure and reliable certificate verification.
-- Store certificate documents using IPFS.
-- Maintain certificate verification records on blockchain.
-- Enable QR-code-based certificate verification.
-- Reduce manual verification time for employers and institutions.
+    subgraph Access ["2. Student Access"]
+        G["Student Mobile Portal"] -->|"Views Certificate & QR Code"| H["QR: IPFS CID + Metadata"]
+    end
 
-## 🚀 Key Features
+    subgraph Verification ["3. Real-Time Verification (Employer)"]
+        I["ESP32-CAM Hardware / Laptop Cam"] -->|"Captures QR Frame"| J["Multi-Pass jsQR Engine"]
+        J -->|"Sends CID"| K["/api/verification/verify-by-qr"]
+        K -->|"Compares Hash & CID"| E
+        K -->|"Validates Record"| F
+        K -->|"Returns Real-Time Status"| L["Employer Dashboard<br/>✅ VERIFIED / ❌ TAMPERED"]
+    end
 
-### Admin / University
-- Secure login and authentication.
-- Upload and manage academic certificates.
-- Generate unique certificate numbers.
-- Generate QR codes for certificates.
-- Store certificate documents on IPFS.
-- Record certificate hashes on blockchain.
+    F -.-> G
+    H -.-> I
+```
 
-### Student
-- Secure student login.
-- View uploaded academic certificates.
-- Access certificate documents.
-- View and scan certificate QR codes.
-
-### Employer
-- Verify certificates through QR code scanning.
-- Upload certificates for manual verification.
-- Check certificate authenticity.
-- View verification results and history.
-
-## 🛠️ Technologies Used
-
-| Component | Technology |
-|---|---|
-| Frontend | React.js, Vite |
-| Backend | Java, Spring Boot |
-| Database | MySQL |
-| Blockchain | Solidity, Hardhat |
-| Blockchain Integration | Web3j |
-| File Storage | Pinata IPFS |
-| Authentication | JWT, BCrypt |
-| Hashing | SHA-256 |
-| QR Scanner | html5-qrcode |
+---
 
 ## 📂 Project Structure
 
 ```text
-certificate-verification/
+BLOCKCHAIN-PROJECT/
 │
-├── .gitignore
-├── README.md
-│
-├── blockchain/
+├── blockchain/                               # Ethereum Blockchain & Smart Contracts
 │   ├── contracts/
-│   │   └── CertificateVerification.sol
+│   │   └── CertificateVerification.sol       # Core Solidity verification contract
 │   ├── scripts/
-│   │   └── deploy.ts
-│   ├── hardhat.config.ts
-│   ├── package.json
-│   └── tsconfig.json
+│   │   └── deploy.ts                         # Hardhat contract deployment script
+│   ├── hardhat.config.ts                     # Hardhat node configuration
+│   └── package.json                          # Blockchain dependencies
 │
-├── certificate-verification-backend/
+├── certificate-verification-backend/         # Spring Boot REST API
 │   └── certificate-verification-backend/
-│       ├── src/
-│       ├── pom.xml
-│       ├── mvnw
-│       └── mvnw.cmd
+│       ├── src/main/java/com/certificate/
+│       │   ├── config/                       # Security & WebConfig (JWT, CORS, permitAll)
+│       │   ├── controller/                   # REST Endpoints (Auth, Certs, Verification)
+│       │   ├── entity/                       # JPA Entities (User, Certificate, VerificationLog)
+│       │   └── service/                      # Business Logic & Hash Verification
+│       ├── src/main/resources/
+│       │   └── application.properties        # DB connections, JWT secrets, port configs
+│       └── pom.xml                           # Maven dependencies
 │
-└── certificate-verification-frontend/
-    ├── public/
-    ├── src/
-    ├── package.json
-    └── vite.config.js
+├── certificate-verification-frontend/        # React + Vite Frontend
+│   ├── public/                               # Static assets & circuit diagram
+│   ├── src/
+│   │   ├── components/                       # Reusable UI components & QR generators
+│   │   ├── pages/
+│   │   │   ├── AdminCertificates/            # Certificate issuance & upload portal
+│   │   │   ├── EmployerVerify/               # Side-by-side continuous QR scanner station
+│   │   │   ├── StudentCertificates/          # Mobile-friendly student certificate view
+│   │   │   └── ...                           # Auth & Dashboard views
+│   │   ├── App.jsx                           # Route definitions
+│   │   └── main.jsx                          # Root React entry
+│   └── vite.config.js                        # HTTPS config & ESP32 streaming proxy
+│
+├── ESP32_CAM_Verification/                   # Embedded Hardware Firmware
+│   └── ESP32_CAM_Verification.ino            # AI-Thinker ESP32-CAM C++ firmware:
+│                                             # • CAMERA_GRAB_WHEN_EMPTY zero-overflow driver
+│                                             # • Cool-running 10 MHz XCLK clock
+│                                             # • mDNS responder (http://esp32cam.local)
+│                                             # • Safe PWM dimmed flash LED
+│                                             # • Wi-Fi auto-connect & Captive Portal
+│
+├── start-services.bat                        # One-click multi-service launcher
+├── stop-services.bat                         # Graceful shutdown script
+├── arduino-cli.yaml                          # Arduino CLI board manager configuration
+└── README.md                                 # Complete documentation
 ```
 
-## ⚙️ Installation and Setup
+---
 
-### 1. Prerequisites
+## 🔌 Hardware Setup (ESP32-CAM)
 
-Install the following software:
+The verification station uses an **AI-Thinker ESP32-CAM** wired to an **FTDI FT232RL (YP-05)** USB programmer:
 
-- Node.js and npm
-- Java JDK 17
-- Apache Maven
-- MySQL Server
-- Git
-- Visual Studio Code
+### Wiring Table
 
-### 2. Clone the Repository
+| FTDI FT232RL Pin | ESP32-CAM Pin | Purpose |
+|---|---|---|
+| **VCC (5V)** | **5V** | 5V Power Supply |
+| **GND** | **GND** | Common Ground |
+| **TXD** | **U0R (GPIO 3)** | Serial Receive |
+| **RXD** | **U0T (GPIO 1)** | Serial Transmit |
+| **—** | **IO0 ➔ GND** | **Flashing Jumper** *(Connect to flash, Disconnect to run)* |
 
+> [!IMPORTANT]
+> - Ensure the yellow jumper on the FTDI adapter is set to **5V**.
+> - **Flashing mode**: Connect `IO0 ➔ GND` and press `RST` once.
+> - **Normal running mode**: Disconnect `IO0 ➔ GND` and press `RST` once.
+
+---
+
+## ⚙️ Prerequisites
+
+Ensure the following tools are installed on your machine:
+- **Node.js** (v18.x or v20.x) & `npm`
+- **Java Development Kit (JDK 17)**
+- **Apache Maven 3.8+** (or use the included `mvnw.cmd` / `mvnw`)
+- **MySQL Server 8.0+**
+- **Git**
+- **Arduino IDE** or **Arduino CLI** with the `esp32:esp32` core installed.
+
+---
+
+## 🚀 Step-by-Step Installation & Setup
+
+### Step 1: Clone the Repository
 ```bash
-git clone https://github.com/2300030475/certificate-verification.git
+git clone https://github.com/vytlanikhil/ESP32.git
+cd ESP32
 ```
 
-Navigate into the project:
+---
 
-```bash
-cd certificate-verification
-```
+### Step 2: Configure MySQL Database
+1. Start your local MySQL service.
+2. Open MySQL CLI or Workbench and create the database:
+   ```sql
+   CREATE DATABASE certificate_verification;
+   ```
+3. Open `certificate-verification-backend/certificate-verification-backend/src/main/resources/application.properties` and verify your credentials:
+   ```properties
+   spring.datasource.url=jdbc:mysql://localhost:3306/certificate_verification?createDatabaseIfNotExist=true
+   spring.datasource.username=root
+   spring.datasource.password=your_mysql_password
+   spring.jpa.hibernate.ddl-auto=update
+   ```
 
-### 3. Configure the Database
+---
 
-Create the MySQL database:
-
-```sql
-CREATE DATABASE certificate_verification;
-```
-
-Configure your database connection, username, and password in the backend `application.properties` file.
-
-Do not commit database passwords or API credentials.
-
-### 4. Start the Blockchain
-
-Open a terminal:
-
+### Step 3: Start Blockchain & Deploy Smart Contract
+Open a terminal in the root folder:
 ```bash
 cd blockchain
 npm install
 ```
 
-Start the local Hardhat blockchain:
-
+Start the local Hardhat Ethereum node:
 ```bash
 npx hardhat node
 ```
+*(Leave this terminal running. It creates 20 local Ethereum accounts with 10,000 ETH each).*
 
-Keep this terminal running.
-
-Open another terminal:
-
+Open a second terminal to deploy the contract:
 ```bash
 cd blockchain
 npx hardhat run scripts/deploy.ts --network localhost
 ```
+Note the deployed contract address (typically `0x5FbDB2315678afecb367f032d93F642f64180aa3`).
 
-Update the deployed smart contract address in the backend configuration wherever required.
+---
 
-### 5. Run the Backend
-
-Open another terminal:
-
+### Step 4: Start the Spring Boot Backend
+Open a third terminal:
 ```bash
 cd certificate-verification-backend/certificate-verification-backend
+./mvnw spring-boot:run
 ```
+*(On Windows: `mvnw.cmd spring-boot:run`)*
 
-Run the Spring Boot application:
+The backend will start on: **`http://localhost:8081`**
 
-```bash
-mvn spring-boot:run
-```
+---
 
-Backend default URL:
-
-```text
-http://localhost:8081
-```
-
-### 6. Run the Frontend
-
-Open another terminal:
-
+### Step 5: Start the React Frontend
+Open a fourth terminal:
 ```bash
 cd certificate-verification-frontend
+npm install
+npm run dev
+```
+
+The frontend will launch with HTTPS on: **`https://localhost:5173`**
+
+---
+
+### Step 6: Flash the ESP32-CAM Firmware
+1. Open `ESP32_CAM_Verification/ESP32_CAM_Verification.ino` in Arduino IDE (or use `arduino-cli`).
+2. Verify Wi-Fi settings in the sketch:
+   * By default, it connects to hotspot SSID `TEST` (password `12345678`) or falls back to local Wi-Fi.
+3. Connect the **IO0 ➔ GND** wire on the ESP32-CAM.
+4. Plug the FTDI USB cable into your laptop.
+5. Press the **RST** button on the back of the ESP32-CAM once to enter bootloader mode.
+6. Select Board **"AI Thinker ESP32-CAM"** and your COM Port, then click **Upload**.
+7. Once upload completes (`100% verified`), **disconnect the IO0 ➔ GND wire** and press **RST** once.
+8. The ESP32 will connect to Wi-Fi and broadcast at: **`http://esp32cam.local`** (port 80/81).
+
+---
+
+### ⚡ Shortcut: One-Click Startup (Windows)
+Once the database and contract are configured, simply double-click:
+```bat
+start-services.bat
+```
+This batch script automatically:
+1. Launches MySQL on port 3306.
+2. Starts the Hardhat node on port 8545.
+3. Deploys the smart contract automatically.
+4. Boots the Spring Boot backend on port 8081.
+5. Launches the Vite frontend on port 5173.
+6. Auto-detects your active Wi-Fi IP and prints exact URLs for your phone and laptop!
+
+To stop all services cleanly, double-click **`stop-services.bat`**.
+
+---
+
+## 🧪 End-to-End Verification Walkthrough
+
+### 1. Issue a Certificate (University Admin)
+1. Navigate to `https://localhost:5173/admin-login` and sign in.
+2. Go to **Issue Certificate**:
+   * Enter Student Name, Student ID, Course, and upload the official Certificate PDF.
+3. Click **Issue Certificate**:
+   * The backend hashes the PDF using **SHA-256**.
+   * The PDF is stored on **IPFS**, returning an IPFS CID.
+   * The hash and CID are committed to the **Ethereum blockchain**.
+   * A unique **QR Code** is generated embedding the certificate verification link.
+
+---
+
+### 2. View Certificate (Student)
+1. Open the student portal from your phone: `https://<Your_Laptop_IP>:5173/student-certificates`.
+2. View your issued academic certificate and its on-screen **QR Code**.
+
+---
+
+### 3. Verify Certificate (Employer Station)
+1. On your laptop, open `https://localhost:5173/employer-verify`.
+2. Notice the side-by-side verification layout:
+   * **Left Side**: Live ESP32-CAM video stream (or Laptop WebCam).
+   * **Right Side**: Real-time Verification Card.
+3. Hold the student's QR code in front of the ESP32-CAM (keep it ~25–35 cm away, centered in the targeting box).
+4. **Instant Result**:
+   * The multi-pass AI engine grabs the video frame in 0ms.
+   * Extracts the CID and queries the local blockchain & database completely offline.
+   * The green **`VERIFIED`** badge illuminates right beside the camera stream, displaying Student Name, Student ID, Certificate ID, IPFS CID, and Cryptographic Hash.
+5. **Continuous Hands-Free Scanning**: Hold up a different certificate QR code — it will automatically detect and verify the next certificate without clicking any buttons!
+
+---
+
+## 🎯 Verification States Explained
+
+| Badge | Status | Explanation |
+|---|---|---|
+| 🟢 | **VERIFIED** | The certificate hash matches the trusted Ethereum smart contract record exactly. 100% authentic. |
+| 🟠 | **NOT VERIFIED / TAMPERED** | The document content was altered (even by 1 character). SHA-256 hash mismatch. |
+| 🔴 | **CERTIFICATE NOT FOUND** | No matching certificate or CID exists on the blockchain registry. |
+
+---
+
+## 💡 Troubleshooting & Pro Tips
+
+- **Camera Lens Focus**: The OV2640 camera has a manual focus ring. If QR codes appear blurry up-close, hold the phone **25–35 cm** away, or gently twist the circular lens ring counter-clockwise by 1/4 turn into macro mode.
+- **Phone Screen Glare**: When presenting QR codes from a smartphone screen, set phone brightness to **~50%** to avoid blinding the camera with backlight glare.
+- **Offline / Campus Hotspot Demonstration**:
+  * You can demonstrate this entire system without an active internet connection!
+  * Connect your laptop, mobile phone, and ESP32-CAM to a mobile hotspot with **Mobile Data turned OFF**.
+  * All verification runs against the local blockchain node and MySQL database with zero cloud dependencies.
+
+---
+
+## 📜 License
+This project is licensed under the MIT License - see the [LICENSE.txt](LICENSE.txt) file for details.
