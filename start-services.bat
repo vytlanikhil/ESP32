@@ -3,6 +3,20 @@ echo ========================================================
 echo Starting Blockchain Academic Certificate Verification System
 echo ========================================================
 
+echo Checking dependencies...
+if not exist "%~dp0blockchain\node_modules\" (
+    echo [Setup] Installing Blockchain dependencies (npm install)...
+    cd /d "%~dp0blockchain"
+    call npm install
+)
+
+if not exist "%~dp0certificate-verification-frontend\node_modules\" (
+    echo [Setup] Installing Frontend dependencies (npm install)...
+    cd /d "%~dp0certificate-verification-frontend"
+    call npm install
+)
+
+echo.
 echo 1. Starting MySQL Server on port 3306...
 start "MySQL Server" /min "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysqld.exe" --datadir="%~dp0mysql-data" --port=3306 --console
 

@@ -225,17 +225,18 @@ The frontend will launch with HTTPS on: **`https://localhost:5173`**
 ---
 
 ### ⚡ Shortcut: One-Click Startup (Windows)
-Once the database and contract are configured, simply double-click:
+Once your database is running, you can simply double-click:
 ```bat
 start-services.bat
 ```
-This batch script automatically:
-1. Launches MySQL on port 3306.
-2. Starts the Hardhat node on port 8545.
-3. Deploys the smart contract automatically.
-4. Boots the Spring Boot backend on port 8081.
-5. Launches the Vite frontend on port 5173.
-6. Auto-detects your active Wi-Fi IP and prints exact URLs for your phone and laptop!
+This batch script automatically handles setup and startup:
+1. **Auto-installs dependencies**: Checks for missing `node_modules` in `blockchain` and `frontend` and automatically runs `npm install`. The backend uses the Maven Wrapper (`mvnw.cmd`) which automatically fetches all Spring Boot & Web3j dependencies.
+2. **Starts MySQL** on port 3306.
+3. **Starts the Hardhat node** on port 8545.
+4. **Deploys the smart contract** automatically.
+5. **Boots the Spring Boot backend** on port 8081.
+6. **Launches the Vite frontend** with HTTPS on port 5173.
+7. **Auto-detects your active Wi-Fi IP** and prints exact URLs for your phone and laptop!
 
 To stop all services cleanly, double-click **`stop-services.bat`**.
 
