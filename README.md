@@ -225,20 +225,21 @@ The frontend will launch with HTTPS on: **`https://localhost:5173`**
 ---
 
 ### ⚡ Shortcut: One-Click Startup (Windows)
-Once your database is running, you can simply double-click:
+You can simply double-click:
 ```bat
 start-services.bat
 ```
-This batch script automatically handles setup and startup:
-1. **Auto-installs dependencies**: Checks for missing `node_modules` in `blockchain` and `frontend` and automatically runs `npm install`. The backend uses the Maven Wrapper (`mvnw.cmd`) which automatically fetches all Spring Boot & Web3j dependencies.
-2. **Starts MySQL** on port 3306.
-3. **Starts the Hardhat node** on port 8545.
-4. **Deploys the smart contract** automatically.
-5. **Boots the Spring Boot backend** on port 8081.
-6. **Launches the Vite frontend** with HTTPS on port 5173.
-7. **Auto-detects your active Wi-Fi IP** and prints exact URLs for your phone and laptop!
+*(or `startservices.bat`)*
 
-To stop all services cleanly, double-click **`stop-services.bat`**.
+This hardened batch script automatically handles setup and startup:
+1. **Auto-detects directory nesting**: Seamlessly works whether executed from root or inside an extracted `ESP32-main` ZIP folder.
+2. **Auto-installs missing dependencies**: Verifies local binaries (`hardhat.cmd` and `vite.cmd`) and runs `npm install` only when needed. The backend uses the Maven Wrapper (`mvnw.cmd`) which automatically fetches all Spring Boot & Web3j dependencies.
+3. **Resilient MySQL check & auto-creation**: Detects port 3306 or boots the MySQL Windows service; database schema is automatically created if absent (`createDatabaseIfNotExist=true`), with customizable password override (`DB_PASSWORD`).
+4. **Zero race condition blockchain startup**: Continuously probes port 8545 with a health-check loop until Hardhat is active before triggering contract deployment.
+5. **Java JDK 17+ auto-detection**: Scans standard vendor locations (`Java`, `Adoptium`, `Microsoft`, `Corretto`, `Zulu`) and configures `JAVA_HOME` automatically.
+6. **Launches all services**: Starts Hardhat, deploys the smart contract, boots Spring Boot on port 8081, launches Vite HTTPS on port 5173, and prints your network URLs!
+
+To stop all services cleanly, double-click **`stop-services.bat`** *(or `stopservices.bat`)*.
 
 ---
 
