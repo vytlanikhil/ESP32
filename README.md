@@ -229,7 +229,6 @@ You can simply double-click:
 ```bat
 start-services.bat
 ```
-*(or `startservices.bat`)*
 
 This hardened batch script automatically handles setup and startup:
 1. **Auto-detects directory nesting**: Seamlessly works whether executed from root or inside an extracted `ESP32-main` ZIP folder.
@@ -239,7 +238,7 @@ This hardened batch script automatically handles setup and startup:
 5. **Java JDK 17+ auto-detection**: Scans standard vendor locations (`Java`, `Adoptium`, `Microsoft`, `Corretto`, `Zulu`) and configures `JAVA_HOME` automatically.
 6. **Launches all services**: Starts Hardhat, deploys the smart contract, boots Spring Boot on port 8081, launches Vite HTTPS on port 5173, and prints your network URLs!
 
-To stop all services cleanly, double-click **`stop-services.bat`** *(or `stopservices.bat`)*.
+To stop all services cleanly, double-click **`stop-services.bat`**.
 
 ---
 
